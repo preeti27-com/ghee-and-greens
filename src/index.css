@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-cream: #FAF7F0;
+  --color-travertine: #F2ECE0;
+  --color-forest: #0F3D2E;
+  --color-forest-deep: #09291E;
+  --color-forest-ink: #102820;
+  --color-moss: #4A6358;
+  --color-ghee: #C89B3C;
+  --color-ghee-bright: #DFAF4B;
+}
+
+@layer base {
+  html {
+    background-color: #FAF7F0;
+    color: #102820;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+    height: auto;
+  }
+
+  body {
+    margin: 0;
+    background-color: #FAF7F0;
+    color: #102820;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: #0F3D2E;
+    color: #FAF7F0;
+  }
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes marqueeScrollLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marqueeScrollRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marquee-loop-left {
+  animation: marqueeScrollLeft 34s linear infinite;
+  will-change: transform;
+}
+
+.marquee-loop-right {
+  animation: marqueeScrollRight 38s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .marquee-loop-left,
+  .marquee-loop-right {
+    animation: none !important;
+  }
+}

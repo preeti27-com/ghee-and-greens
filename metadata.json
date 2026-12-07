@@ -1,0 +1,6 @@
+{
+  "name": "Ghee & Greens",
+  "description": "Modern Desi bowl kitchen, grain bar, and cold-pressed juice counter powered by a Python culinary engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
