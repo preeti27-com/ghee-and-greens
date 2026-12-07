@@ -194,3 +194,75 @@ def get_full_catalog_payload(category: str | None = None) -> dict:
         "builder": get_grouped_bowl_options(),
         "status": get_kitchen_status().to_dict(),
     }
+# In-memory reservation and live crowd store for Punjab Law Gate counter
+RESERVATIONS_STORE: list[dict] = [
+    {"id": "GG-9012", "name": "Aarav Sharma", "party_size": 4, "time_slot": "1:00 PM – 1:45 PM", "status": "Confirmed", "timestamp": "10:15 AM"},
+    {"id": "GG-9013", "name": "Simran Kaur", "party_size": 2, "time_slot": "1:45 PM – 2:30 PM", "status": "Confirmed", "timestamp": "10:22 AM"},
+    {"id": "GG-9014", "name": "Kabir Mehta", "party_size": 6, "time_slot": "8:00 PM – 8:45 PM", "status": "Waitlist", "timestamp": "10:40 AM"},
+]
+
+TIME_SLOTS_DATA = [
+    {"slot": "12:00 PM – 12:45 PM", "status": "green", "label": "Available", "available_tables": 6},
+    {"slot": "12:45 PM – 1:30 PM", "status": "yellow", "label": "Filling Fast", "available_tables": 2},
+    {"slot": "1:30 PM – 2:15 PM", "status": "red", "label": "Peak Rush / Waitlist", "available_tables": 0},
+    {"slot": "7:00 PM – 7:45 PM", "status": "green", "label": "Available", "available_tables": 8},
+    {"slot": "7:45 PM – 8:30 PM", "status": "red", "label": "Peak Rush / Waitlist", "available_tables": 0},
+    {"slot": "8:30 PM – 9:15 PM", "status": "yellow", "label": "Filling Fast", "available_tables": 3},
+]
+
+def get_live_crowd_status():
+    total_party = sum(r["party_size"] for r in RESERVATIONS_STORE if r["status"] == "Confirmed")
+    capacity = 42
+    occupancy_pct = min(100, int((total_party / capacity) * 100))
+
+    if occupancy_pct >= 80:
+        state = "red"
+        label = "PEAK RUSH · JOIN WAITLIST"
+        wait_time = "25–35 min wait"
+    elif occupancy_pct >= 50:
+        state = "yellow"
+        label = "MODERATE CROWD · FEW TABLES"
+        wait_time = "10–15 min wait"
+    else:
+        state = "green"
+        label = "LOW CROWD · WALK RIGHT IN"
+        wait_time = "No wait time"
+
+    return {
+        "occupancy_pct": occupancy_pct,
+        "seated_guests": total_party,
+        "max_capacity": capacity,
+        "state": state,
+        "status_label": label,
+        "wait_time": wait_time,
+        "time_slots": TIME_SLOTS_DATA,
+        "queue_count": len([r for r in RESERVATIONS_STORE if r["status"] == "Waitlist"]),
+    }
+
+def create_reservation(payload):
+    import random
+    code = f"GG-{random.randint(1000, 9999)}"
+    # Check if slot is red
+    slot_info = next((s for s in TIME_SLOTS_DATA if s["slot"] == payload.time_slot), None)
+    is_waitlist = slot_info and slot_info["status"] == "red"
+    status_str = "Waitlist" if is_waitlist else "Confirmed"
+
+    record = {
+        "id": code,
+        "name": payload.name,
+        "phone": payload.phone,
+        "party_size": payload.party_size,
+        "time_slot": payload.time_slot,
+        "seating_preference": payload.seating_preference,
+        "note": payload.note,
+        "status": status_str,
+        "timestamp": "Just now",
+    }
+    RESERVATIONS_STORE.insert(0, record)
+    return {
+        "success": True,
+        "reservation_id": code,
+        "status": status_str,
+        "message": f"Table successfully {'booked'  if status_str == 'Confirmed' else 'added to waiting list'} at Punjab Law Gate.",
+        "record": record,
+    }

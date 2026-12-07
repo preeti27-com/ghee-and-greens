@@ -141,6 +141,13 @@ export function VisitFooterSection({
             >
               MENU
             </button>
+            <a
+              href="/Ghee_and_Greens_Presentation.pptx"
+              download="Ghee_and_Greens_Presentation.pptx"
+              className="hover:text-[#DFAF4B] transition-colors cursor-pointer"
+            >
+              PROJECT PPT
+            </a>
           </div>
         </div>
       </div>

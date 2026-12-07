@@ -171,3 +171,11 @@ if HAS_PYDANTIC:
         protein_id: str = Field(..., min_length=1, max_length=64)
         topping_ids: list[str] = Field(default_factory=list, max_length=8)
         dressing_ids: list[str] = Field(default_factory=list, max_length=4)
+
+    class TableReservationPayload(BaseModel):  # type: ignore[valid-type,misc]
+        name: str = Field(..., min_length=1, max_length=60)
+        phone: str = Field(..., min_length=7, max_length=20)
+        party_size: int = Field(..., ge=1, le=12)
+        time_slot: str = Field(..., min_length=3, max_length=30)
+        seating_preference: str = Field(default="Counter Bar", max_length=40)
+        note: str = Field(default="", max_length=200)

@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { BowlBuilderSection } from './components/BowlBuilderSection';
 import { CraftStatementSection } from './components/CraftStatementSection';
+import { CrowdMeterBanner } from './components/CrowdMeterBanner';
 import { FreshInterludeSection } from './components/FreshInterludeSection';
 import { HeritageSupersSection } from './components/HeritageSupersSection';
 import { HeroShowcase } from './components/HeroShowcase';
@@ -12,6 +13,7 @@ import { MenuSection } from './components/MenuSection';
 import { Navbar } from './components/Navbar';
 import { OrderDrawer } from './components/OrderDrawer';
 import { PromiseSection } from './components/PromiseSection';
+import { ReservationModal } from './components/ReservationModal';
 import { StationsSection } from './components/StationsSection';
 import { VisitFooterSection } from './components/VisitFooterSection';
 import { fetchBootstrap, fetchKitchenStatus } from './services/api';
@@ -31,6 +33,7 @@ export default function App() {
   const [activeShowcaseIdx, setActiveShowcaseIdx] = useState(0);
   const [bag, setBag] = useState<CartItem[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [reservationOpen, setReservationOpen] = useState(false);
 
   const lenisRef = useRef<Lenis | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -536,11 +539,14 @@ export default function App() {
 
   return (
     <div ref={rootRef} className="min-h-screen bg-[#FAF7F0] text-[#102820]">
+      <CrowdMeterBanner onOpenReservation={() => setReservationOpen(true)} />
+
       <Navbar
         status={data.status}
         bagCount={totalBagCount}
         onNavigate={scrollToSection}
         onOrderClick={handleHeaderOrderClick}
+        onOpenReservation={() => setReservationOpen(true)}
       />
 
       <main>
@@ -591,6 +597,12 @@ export default function App() {
         onRemoveItem={handleRemoveItem}
         onClearBag={handleClearBag}
         onJumpToSection={scrollToSection}
+      />
+
+      <ReservationModal
+        isOpen={reservationOpen}
+        onClose={() => setReservationOpen(false)}
+        crowdStatus={null}
       />
     </div>
   );

@@ -133,3 +133,29 @@ export interface CartItem {
   quantity: number;
   image_url?: string | null;
 }
+export interface TimeSlotStatus {
+  slot: string;
+  status: 'green' | 'yellow' | 'red';
+  label: string;
+  available_tables: number;
+}
+
+export interface LiveCrowdStatus {
+  occupancy_pct: number;
+  seated_guests: number;
+  max_capacity: number;
+  state: 'green' | 'yellow' | 'red';
+  status_label: string;
+  wait_time: string;
+  queue_count: number;
+  time_slots: TimeSlotStatus[];
+}
+
+export interface TableReservationPayload {
+  name: string;
+  phone: string;
+  party_size: number;
+  time_slot: string;
+  seating_preference: string;
+  note?: string;
+}

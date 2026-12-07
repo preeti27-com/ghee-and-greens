@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Clock, Menu, Users, X } from 'lucide-react';
 import type { KitchenStatus } from '../types/kitchen';
 
 interface NavbarProps {
@@ -7,6 +7,7 @@ interface NavbarProps {
   bagCount: number;
   onNavigate: (sectionId: string) => void;
   onOrderClick: () => void;
+  onOpenReservation: () => void;
 }
 
 const NAV_ITEMS = [
@@ -22,6 +23,7 @@ export function Navbar({
   bagCount,
   onNavigate,
   onOrderClick,
+  onOpenReservation,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -60,13 +62,22 @@ export function Navbar({
           ))}
         </nav>
 
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenReservation}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#F2ECE0] border border-[#0F3D2E]/25 text-[#0F3D2E] hover:bg-[#EAE2D4] font-mono-tabular text-[11px] font-semibold tracking-[0.12em] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Clock className="w-3.5 h-3.5 text-[#C89B3C]" />
+            RESERVE &amp; WAITLIST
+          </button>
+
           {status && (
             <button
               type="button"
               onClick={() => handleNav('visit')}
               title={`${status.hours_display} · ${status.next_transition}`}
-              className={`hidden sm:inline-flex items-center px-2.5 py-1 border text-[11px] font-mono-tabular font-medium tracking-[0.12em] whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`hidden md:inline-flex items-center px-2.5 py-1 border text-[11px] font-mono-tabular font-medium tracking-[0.12em] whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 status.is_open
                   ? 'border-[#0F3D2E]/25 bg-[#0F3D2E]/6 text-[#0F3D2E] hover:border-[#0F3D2E]'
                   : 'border-[#102820]/20 bg-[#F2ECE0] text-[#4A6358] hover:border-[#102820]/40'
@@ -109,6 +120,17 @@ export function Navbar({
                 {item.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenReservation();
+              }}
+              className="w-full text-left py-2.5 px-2 font-mono-tabular text-xs tracking-[0.14em] text-[#0F3D2E] font-semibold bg-[#F2ECE0] mt-1 flex items-center gap-2 cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-[#C89B3C]" />
+              RESERVE TABLE / WAITLIST
+            </button>
             {status && (
               <div className="pt-2 mt-2 border-t border-[#0F3D2E]/10 flex items-center justify-between text-xs font-mono-tabular text-[#4A6358]">
                 <span>{status.status_label}</span>

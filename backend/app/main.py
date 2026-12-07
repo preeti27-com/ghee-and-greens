@@ -9,13 +9,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .catalog import MENU_CATEGORIES, MENU_ITEMS, SHOWCASE_ITEMS, STATION_STEPS, SUPER_INGREDIENTS
-from .models import BowlSelection
+from .models import BowlSelection, TableReservationPayload
 from .services import (
     BowlValidationError,
     calculate_custom_bowl,
+    create_reservation,
     get_full_catalog_payload,
     get_grouped_bowl_options,
     get_kitchen_status,
+    get_live_crowd_status,
 )
 
 MAX_JSON_BODY_BYTES = 64 * 1024
@@ -97,6 +99,14 @@ def build_fastapi_app():  # type: ignore[no-untyped-def]
         except BowlValidationError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @api.get("/api/reservations/live-status")
+    def api_get_live_crowd_status() -> dict:
+        return get_live_crowd_status()
+
+    @api.post("/api/reservations/book")
+    def api_create_reservation(payload: TableReservationPayload) -> dict:  # type: ignore[valid-type]
+        return create_reservation(payload)
+
     @api.get("/api/status")
     def kitchen_status() -> dict:
         return get_kitchen_status().to_dict()
@@ -166,6 +176,9 @@ class _KitchenHTTPHandler(BaseHTTPRequestHandler):
         if path == "/api/bowl/options":
             self._send_json(HTTPStatus.OK, get_grouped_bowl_options())
             return
+        if path == "/api/reservations/live-status":
+            self._send_json(HTTPStatus.OK, get_live_crowd_status())
+            return
         if path == "/api/status":
             self._send_json(HTTPStatus.OK, get_kitchen_status().to_dict())
             return
@@ -174,7 +187,9 @@ class _KitchenHTTPHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
-        if parsed.path != "/api/bowl/calculate":
+        path = parsed.path
+
+        if path not in ("/api/bowl/calculate", "/api/reservations/book"):
             self._send_json(HTTPStatus.NOT_FOUND, {"detail": "Endpoint not found."})
             return
 
@@ -203,37 +218,67 @@ class _KitchenHTTPHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"detail": "Expected JSON object."})
             return
 
-        base_id = data.get("base_id")
-        protein_id = data.get("protein_id")
-        topping_ids = data.get("topping_ids", [])
-        dressing_ids = data.get("dressing_ids", [])
+        if path == "/api/bowl/calculate":
+            base_id = data.get("base_id")
+            protein_id = data.get("protein_id")
+            topping_ids = data.get("topping_ids", [])
+            dressing_ids = data.get("dressing_ids", [])
 
-        if (
-            not isinstance(base_id, str)
-            or not isinstance(protein_id, str)
-            or not isinstance(topping_ids, list)
-            or not isinstance(dressing_ids, list)
-            or not all(isinstance(x, str) for x in topping_ids)
-            or not all(isinstance(x, str) for x in dressing_ids)
-        ):
-            self._send_json(
-                HTTPStatus.UNPROCESSABLE_ENTITY,
-                {"detail": "Invalid field types in bowl calculation payload."},
-            )
+            if (
+                not isinstance(base_id, str)
+                or not isinstance(protein_id, str)
+                or not isinstance(topping_ids, list)
+                or not isinstance(dressing_ids, list)
+                or not all(isinstance(x, str) for x in topping_ids)
+                or not all(isinstance(x, str) for x in dressing_ids)
+            ):
+                self._send_json(
+                    HTTPStatus.UNPROCESSABLE_ENTITY,
+                    {"detail": "Invalid field types in bowl calculation payload."},
+                )
+                return
+
+            try:
+                result = calculate_custom_bowl(
+                    BowlSelection(
+                        base_id=base_id,
+                        protein_id=protein_id,
+                        topping_ids=topping_ids,
+                        dressing_ids=dressing_ids,
+                    )
+                )
+                self._send_json(HTTPStatus.OK, result.to_dict())
+            except BowlValidationError as exc:
+                self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"detail": str(exc)})
             return
 
-        try:
-            result = calculate_custom_bowl(
-                BowlSelection(
-                    base_id=base_id,
-                    protein_id=protein_id,
-                    topping_ids=topping_ids,
-                    dressing_ids=dressing_ids,
+        if path == "/api/reservations/book":
+            name = data.get("name")
+            phone = data.get("phone")
+            party_size = data.get("party_size")
+            time_slot = data.get("time_slot")
+            seating_preference = data.get("seating_preference", "Counter Bar")
+            note = data.get("note", "")
+
+            if not isinstance(name, str) or not isinstance(phone, str) or not isinstance(party_size, int) or not isinstance(time_slot, str):
+                self._send_json(
+                    HTTPStatus.UNPROCESSABLE_ENTITY,
+                    {"detail": "Invalid field types in reservation payload."},
                 )
-            )
-            self._send_json(HTTPStatus.OK, result.to_dict())
-        except BowlValidationError as exc:
-            self._send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"detail": str(exc)})
+                return
+
+            class _StdlibPayload:
+                def __init__(self, d):
+                    self.name = d["name"]
+                    self.phone = d["phone"]
+                    self.party_size = d["party_size"]
+                    self.time_slot = d["time_slot"]
+                    self.seating_preference = d.get("seating_preference", "Counter Bar")
+                    self.note = d.get("note", "")
+
+            resp = create_reservation(_StdlibPayload(data))
+            self._send_json(HTTPStatus.OK, resp)
+            return
 
 
 def run_server(host: str = "127.0.0.1", port: int = 8100) -> None:
